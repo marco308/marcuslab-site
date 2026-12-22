@@ -23,7 +23,7 @@ under **marcuslab.uk**.
   `stats.marcuslab.uk` (repo `marco308/umami`). Every page loads its tracker
   (`/m.js`) in `<head>`; the pages with outbound links also load `links.js`,
   which records clicks off-site as `outbound-link` events (URL, host, and the
-  project card's title) and `mailto:` clicks as `email-click`. The tracker's
+  `data-project` name of the homepage row the link is in) and `mailto:` clicks as `email-click`. The tracker's
   `data-domains="marcuslab.uk"` means local previews are not counted. To keep
   your own visits out, run `localStorage.setItem('umami.disabled', 1)` in the
   console on marcuslab.uk.
