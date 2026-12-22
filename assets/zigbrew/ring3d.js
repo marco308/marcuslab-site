@@ -189,8 +189,8 @@ const loadPart = p => new Promise((res, rej) => loader.load(`/assets/bench/model
   const cap = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: p.cut, side: THREE.BackSide, clippingPlanes: [clip] }));
   mesh.add(cap);
   mesh.userData = { p, base: new THREE.Color(p.color), capBase: new THREE.Color(p.cut), cap, centre: geo.boundingBox.getCenter(new THREE.Vector3()) };
-  asm.add(mesh); meshes[p.id] = mesh; if (B.progress) B.progress(Object.keys(meshes).length, PARTS.length); res();
-}, undefined, rej));
+  asm.add(mesh); meshes[p.id] = mesh; res();
+}, () => B.progress(), rej));
 
 /* ---------- labels for the exploded view ---------- */
 const labelBox = document.querySelector('.labels');

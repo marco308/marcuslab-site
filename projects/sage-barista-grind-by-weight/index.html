@@ -595,10 +595,14 @@ html.gl .labels{ inset:0; pointer-events:none; opacity:0; }
     if (lenis) { gsap.ticker.remove(lenis._tick); lenis.destroy(); }
     root.classList.remove('gl'); ScrollTrigger.refresh();
   };
-  RING.ready = () => settle(true); RING.fail = () => settle(false);
-  setTimeout(() => settle(false), 12000);
-  const m = document.createElement('script'); m.type = 'module'; m.src = '/assets/zigbrew/ring3d.js'; m.onerror = () => settle(false);
-  document.body.appendChild(m);
+  let timer = 0;
+  const done = ok => { clearTimeout(timer); RING.progress = () => {}; settle(ok); };
+  RING.ready = () => done(true); RING.fail = () => done(false);
+  // give up after 12 s with nothing arriving, not 12 s in all, so a slow connection still gets the ring
+  RING.progress = () => { clearTimeout(timer); timer = setTimeout(RING.fail, 12000); };
+  RING.progress();
+  // import() also rejects when the scene throws while setting up; a script tag's onerror only sees a failed download
+  import('/assets/zigbrew/ring3d.js').catch(err => { console.error('ring3d: could not start', err); RING.fail(); });
   addEventListener('load', () => ScrollTrigger.refresh());
 })();
 </script>

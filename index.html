@@ -413,16 +413,20 @@ footer .fl{ display:flex; flex-wrap:wrap; gap:8px 20px; } footer a{ text-decorat
   if (window.Lenis && !narrow) {
     lenis = new Lenis({ autoRaf: false, anchors: true });
     lenis.on('scroll', ScrollTrigger.update);
-    gsap.ticker.add(t => lenis.raf(t * 1000));
+    gsap.ticker.add(t => { if (lenis) lenis.raf(t * 1000); });      // gone once the page has fallen back to plain
     gsap.ticker.lagSmoothing(0);
     lenis.stop();
   }
 
   const decided = new Promise(res => {
-    LAB.ready = () => res(true); LAB.fail = () => res(false);
-    setTimeout(() => res(false), 12000);
-    const m = document.createElement('script'); m.type = 'module'; m.src = '/assets/bench/landing3d.js'; m.onerror = () => res(false);
-    document.body.appendChild(m);
+    let timer = 0;
+    const done = ok => { clearTimeout(timer); LAB.progress = () => {}; res(ok); };
+    LAB.ready = () => done(true); LAB.fail = () => done(false);
+    // give up after 12 s with nothing arriving, not 12 s in all, so a slow connection still gets the bench
+    LAB.progress = () => { clearTimeout(timer); timer = setTimeout(LAB.fail, 12000); };
+    LAB.progress();
+    // import() also rejects when the scene throws while setting up; a script tag's onerror only sees a failed download
+    import('/assets/bench/landing3d.js').catch(err => { console.error('landing3d: could not start', err); LAB.fail(); });
   });
 
   // the page arrives as soon as the bench has loaded (the logo loader that used to play first now lives at /brand/loader/)

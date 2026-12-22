@@ -429,7 +429,7 @@ function drawerLights(t) {                    // the offcut, run like one column
 }
 const loadDrawers = DRAWER_PARTS.map(([id, color, metal, rough]) => new Promise((res, rej) => new STLLoader().load(`/assets/bench/models/drawers-${id}.stl`, geo => {
   drawerStrip.parts.add(sh(new THREE.Mesh(toCreasedNormals(geo, rad(38)), std({ color, metalness: metal, roughness: rough })))); res();
-}, undefined, rej)));
+}, () => L.progress(), rej)));
 
 // zigbrew: the real dosing ring and portafilter, part by part
 const ZIG = [
@@ -478,8 +478,8 @@ const zigParts = [];
 const stl = new STLLoader();
 const loadZig = ZIG.map(([id, color, metal, rough, ex]) => new Promise((res, rej) => stl.load(`/assets/bench/models/${id}.stl`, geo => {
   const m = sh(new THREE.Mesh(id === 'pf-basket' ? geo : toCreasedNormals(geo, rad(38)), std({ color, metalness: metal, roughness: rough })));
-  m.userData.ex = ex; zigAsm.add(m); zigParts.push(m); L.progress(zigParts.length, ZIG.length); res();
-}, undefined, rej)));
+  m.userData.ex = ex; zigAsm.add(m); zigParts.push(m); res();
+}, () => L.progress(), rej)));
 
 /* ---------- tags: the project's logo over each object, named on hover ---------- */
 const tagBox = document.querySelector('.tags');
