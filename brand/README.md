@@ -210,6 +210,6 @@ These were tried and turned down while this language was being worked out.
 ## Open questions
 
 - **The portafilter model** in the zigbrew scenes is a published Breville model (espressoshock's BES870 portafilter on GrabCAD). Marcus checked its licence on 12 November 2026 and it is fine to use; keep the credit where the model appears. This one is closed.
-- **The zigbrew mark** has no lockups, and `pf-basket.stl` in `assets/bench/models/` is a second copy of the whole portafilter head rather than the basket alone.
+- **The zigbrew mark** has no lockups.
 - **Lockup SVGs** contain live text. Outlined versions need the Outfit font file and a tool to convert it.
 - **A light theme** has not been designed.

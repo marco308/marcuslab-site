@@ -434,7 +434,7 @@ const loadDrawers = DRAWER_PARTS.map(([id, color, metal, rough]) => new Promise(
 
 // zigbrew: the real dosing ring and portafilter, part by part
 const ZIG = [
-  ['pf-body', 0xaab2bb, .95, .3, -58], ['pf-basket', 0xd0d5da, 1, .22, -30], ['pf-handle', 0x1b1b1d, .1, .5, -58], ['sleeve', 0xc9a66b, 0, .72, -8], ['screws', 0x3a3d40, .85, .45, 6],
+  ['pf-body', 0xd0d5da, 1, .22, -58], ['pf-basket', 0xd0d5da, 1, .22, -58], ['pf-handle', 0x1b1b1d, .1, .5, -58], ['sleeve', 0xc9a66b, 0, .72, -8], ['screws', 0x3a3d40, .85, .45, 6],
   ['top', 0xe8e2d6, 0, .78, 34], ['cell', 0xb9c1ca, .9, .38, 66], ['carrier', 0xe8873a, 0, .7, 98], ['xiao', 0x2e7d4f, .2, .6, 122], ['hx711', 0x2f5fa8, .2, .6, 122], ['lipo', 0xd7a520, .3, .5, 146], ['lid', 0xf2eee6, 0, .78, 178],
 ];
 const zig = add('zigbrew', -230, -130, rad(-14), () => {});
@@ -478,7 +478,7 @@ const zigAsm = new THREE.Group(); zigAsm.rotation.x = -Math.PI / 2; zig.inner.ad
 const zigParts = [];
 const stl = new STLLoader();
 const loadZig = ZIG.map(([id, color, metal, rough, ex]) => new Promise((res, rej) => stl.load(`/assets/bench/models/${id}.stl`, geo => {
-  const m = sh(new THREE.Mesh(id === 'pf-basket' ? geo : toCreasedNormals(geo, rad(38)), std({ color, metalness: metal, roughness: rough })));
+  const m = sh(new THREE.Mesh(id === 'pf-body' || id === 'pf-basket' ? geo : toCreasedNormals(geo, rad(38)), std({ color, metalness: metal, roughness: rough })));
   m.userData.ex = ex; zigAsm.add(m); zigParts.push(m); res();
 }, () => L.progress(), rej)));
 
