@@ -28,7 +28,9 @@
 (function(){
   var d = document.documentElement; d.classList.add('js');
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) d.classList.add('anim');
-  if (matchMedia('(max-width: 899px)').matches) d.classList.add('narrow');
+  // "narrow" follows the window, so turning a tablet or resizing the browser changes the layout too
+  var mq = matchMedia('(max-width: 899px)'), set = function(){ d.classList.toggle('narrow', mq.matches); };
+  set(); mq.addEventListener('change', set);
 })();
 /* Shared with landing3d.js: scroll state, and what is hovered, selected and filtered. */
 window.LAB = { S: { cam:0, shift:0, over:0 }, hover:null, selected:null, filter:null,
@@ -419,14 +421,16 @@ footer .fl{ display:flex; flex-wrap:wrap; gap:8px 20px; } footer a{ text-decorat
 
   gsap.registerPlugin(ScrollTrigger, SplitText);
   gsap.defaults({ ease: 'power3.out' });
-  const narrow = root.classList.contains('narrow');
-  if (window.Lenis && !narrow) {
+  let narrow = root.classList.contains('narrow');
+  gsap.ticker.add(t => { if (lenis) lenis.raf(t * 1000); });
+  const smoothScroll = on => {                                       // only the wide layout uses it
+    if (lenis) { lenis.destroy(); lenis = null; }
+    if (!on || !window.Lenis) return;
     lenis = new Lenis({ autoRaf: false, anchors: true });
     lenis.on('scroll', ScrollTrigger.update);
-    gsap.ticker.add(t => { if (lenis) lenis.raf(t * 1000); });      // gone once the page has fallen back to plain
     gsap.ticker.lagSmoothing(0);
-    lenis.stop();
-  }
+  };
+  smoothScroll(!narrow);
 
   const decided = new Promise(res => {
     let timer = 0;
@@ -441,20 +445,21 @@ footer .fl{ display:flex; flex-wrap:wrap; gap:8px 20px; } footer a{ text-decorat
 
   // the page arrives as soon as the bench has loaded (the logo loader that used to play first now lives at /brand/loader/)
   const at = t => Math.max(0, t - .45);
-  if (lenis) lenis.start();
-  decided.then(gl => {
+  let arrived = false;                                               // the arrival plays once, not on every change of layout
+  const layOut = () => {
+    const first = !arrived; arrived = true;
     const out = gsap.timeline();
-    if (!gl) { plain(); if (lenis) { lenis.destroy(); lenis = null; } return; }
-
     if (narrow) {
       // phones: no pinning. The bench sits under the nav in its overview and the list scrolls beneath it
-      S.shift = 0;
+      Object.assign(S, { cam: 1, shift: 0, over: first ? 0 : 1 });
+      if (!first) return;
       out.fromTo(S, { cam: .5 }, { cam: 1, duration: 2.2, ease: 'power3.out' }, at(.5)).to(S, { over: 1, duration: .5 }, at(1.7))
          .from(['.h-title', '.h-para'], { y: 22, stagger: .07, duration: .7 }, at(.95));
       return;
     }
 
     /* ---------- one pinned move: from across the bench, up to the overview with the list beside it ---------- */
+    Object.assign(S, { cam: 0, shift: 0, over: 0 });
     const title = document.querySelector('.h-title');
     const split = SplitText.create(title, { type: 'chars', charsClass: 'ch' });
     gsap.set('.panel', { xPercent: 104 });
@@ -472,6 +477,7 @@ footer .fl{ display:flex; flex-wrap:wrap; gap:8px 20px; } footer a{ text-decorat
     ScrollTrigger.sort(); ScrollTrigger.refresh();
     listFocused();          // focus may already be in the list if the bench was slow to load
 
+    if (!first) return;
     out.from(S, { cam: -.3, duration: 1.6, ease: 'power3.out' }, at(.45))
        .from(title, { yPercent: 18, duration: .9 }, at(.95))
        .from(['.h-para', '.h-hint', '.nav'], { y: 26, stagger: .07, duration: .7 }, at(1.05));
@@ -479,6 +485,14 @@ footer .fl{ display:flex; flex-wrap:wrap; gap:8px 20px; } footer a{ text-decorat
     // the two big headings are ruled in from the left, once. Everything else in those sections is simply there.
     document.querySelectorAll('[data-split]').forEach(h => {
       gsap.fromTo(h, { clipPath: 'inset(-12% 100% -12% 0%)' }, { clipPath: 'inset(-12% 0% -12% 0%)', duration: 1.1, ease: 'expo.out', clearProps: 'clipPath', scrollTrigger: { trigger: h, start: 'top 85%', once: true } });
+    });
+  };
+  decided.then(gl => {
+    if (!gl) { plain(); smoothScroll(false); return; }
+    // crossing the breakpoint undoes one layout's timelines and builds the other's
+    gsap.matchMedia().add({ narrow: '(max-width: 899px)', wide: 'not all and (max-width: 899px)' }, c => {
+      if (narrow !== c.conditions.narrow) { narrow = c.conditions.narrow; smoothScroll(!narrow); }
+      layOut();
     });
   });
   window.addEventListener('load', () => ScrollTrigger.refresh());
