@@ -9,7 +9,8 @@ const L = window.LAB, S = L.S;
 const canvas = document.getElementById('gl'), host = canvas.parentElement;
 const ORANGE = 0xe8590c, DARK = 0x17110d, CREAM = '#ffedd7';
 const rad = THREE.MathUtils.degToRad;
-const NARROW = document.documentElement.classList.contains('narrow');   // phones: lighter materials, tighter framing
+const isNarrow = () => document.documentElement.classList.contains('narrow');      // phones: tighter framing
+const NARROW = isNarrow();                                                          // and lighter materials, chosen once
 
 /* ---------- renderer, lights ---------- */
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -568,7 +569,7 @@ function frame() {
   camPos.lerpVectors(K0.pos, K1.pos, f); camTgt.lerpVectors(K0.tgt, K1.tgt, f);
   refocus();
   if (focus.w > .001) { selTgt.set(focus.x, 18, focus.z); selPos.copy(selTgt).add(tmp.set(-30, 452, 400)); camPos.lerp(selPos, focus.w * .78); camTgt.lerp(selTgt, focus.w * .9); }
-  const back = Math.max(NARROW ? .8 : 1, (NARROW ? 1.16 : 1.5) / camera.aspect);
+  const narrow = isNarrow(), back = Math.max(narrow ? .8 : 1, (narrow ? 1.16 : 1.5) / camera.aspect);
   tmp.subVectors(camPos, camTgt).multiplyScalar(back).add(camTgt);
   camera.position.copy(tmp); camera.lookAt(camTgt);
   const shift = S.shift * W;

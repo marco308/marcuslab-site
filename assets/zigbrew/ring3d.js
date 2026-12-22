@@ -205,14 +205,15 @@ const labelEls = LABELS.map(l => {
 
 /* ---------- camera path ---------- */
 let KEYS = [], H = 100, baseY = 50, W = 1, Hh = 1;
-const NARROW = matchMedia('(max-width: 899px)').matches;
+const narrow = matchMedia('(max-width: 899px)');
+narrow.addEventListener('change', () => { if (KEYS.length) buildKeys(); });
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
 function buildKeys() {
   const cy = baseY + 95;
   const cell = meshes.cell ? meshes.cell.userData.centre.clone() : v(0, 0, 0);
   const cl = asm.localToWorld(cell.clone());            // rough: taken at the pose current when called
   KEYS = [
-    NARROW ? { pos: v(-10, 430, 205), tgt: v(-10, 0, 16) }     // 0 looking down at the desk: centred on phones,
+    narrow.matches ? { pos: v(-10, 430, 205), tgt: v(-10, 0, 16) }     // 0 looking down at the desk: centred on phones,
            : { pos: v(-150, 690, 330), tgt: v(-150, 0, 20) }, // further back and to one side on wide screens, clear of the title
     { pos: v(0, cy + 120, 600), tgt: v(0, cy, 0) },     // 1 lifted
     { pos: v(0, cy + 190, 930), tgt: v(0, cy + 60, 0) },// 2 exploded
@@ -282,7 +283,7 @@ function frame_() {
   if (meshes.cell) { const k4 = KEYS[4]; k4.tgt.copy(meshes.cell.userData.centre); meshes.cell.localToWorld(k4.tgt); k4.pos.copy(k4.tgt).add(tmp.set(-30, 62, 255)); }
   const c = THREE.MathUtils.clamp(S.cam, 0, KEYS.length - 1), i = Math.min(Math.floor(c), KEYS.length - 2), f = smooth(c - i);
   camPos.lerpVectors(KEYS[i].pos, KEYS[i + 1].pos, f); camTgt.lerpVectors(KEYS[i].tgt, KEYS[i + 1].tgt, f);
-  const back = Math.max(1, (NARROW ? 1.05 : 1.55) / camera.aspect);      // phones: closer, so the part fills the width
+  const back = Math.max(1, (narrow.matches ? 1.05 : 1.55) / camera.aspect);      // phones: closer, so the part fills the width
   tmp.subVectors(camPos, camTgt).multiplyScalar(back).add(camTgt);
   camera.position.copy(tmp); camera.lookAt(camTgt);
 

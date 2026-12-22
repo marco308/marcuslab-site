@@ -532,67 +532,81 @@ html.gl .labels{ inset:0; pointer-events:none; opacity:0; }
   if (!root.classList.contains('gl')) return;
   if (!window.gsap || !window.ScrollTrigger || !window.SplitText) { root.classList.remove('gl'); return; }
   gsap.registerPlugin(ScrollTrigger, SplitText);
-  const S = RING.S, wide = !matchMedia('(max-width: 899px)').matches, navh = document.querySelector('.nav').offsetHeight;
+  const S = RING.S, START = { ...S }, nav = document.querySelector('.nav');
   const heads = ['.stage .crumb', '.stage .dek', '.stage .date'];
 
-  let lenis = null;
-  if (window.Lenis && wide) {
-    lenis = new Lenis({ autoRaf: false, anchors: true });
-    lenis.on('scroll', ScrollTrigger.update);
-    lenis._tick = t => lenis.raf(t * 1000);
-    gsap.ticker.add(lenis._tick);
-    gsap.ticker.lagSmoothing(0);
-  }
-
   const io = 'power2.inOut', TAU = Math.PI * 2;
-  const tl = gsap.timeline({ defaults: { ease: 'none' },
-    scrollTrigger: wide ? { trigger: '#stage', start: 'top ' + navh, end: '+=520%', pin: true, scrub: 0.9, anticipatePin: 1 }
-                        : { trigger: '.scene', start: 'top ' + navh, endTrigger: '#stage', end: 'bottom bottom', scrub: 0.6 } });
-  // wide screens: the title lifts away as the ring rises (split once the fonts are in, so the letters measure right)
-  let split = null, settled = false;
-  if (wide) (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
-    if (settled && !root.classList.contains('gl')) return;
-    split = SplitText.create('.stage h1', { type: 'words,chars' });
-    tl.to(split.chars, { yPercent: -70, opacity: 0, filter: 'blur(14px)', stagger: .02, duration: .5 }, 0)
-      .to(heads, { y: -30, clipPath: 'inset(0 0 100% 0)', duration: .35, stagger: .03 }, 0);
-    tl.render(tl.time(), false, true);
+  let settled = false;
+
+  // the wide and narrow openings scroll differently, so crossing the breakpoint undoes one and builds the other
+  const opening = gsap.matchMedia();
+  opening.add({ wide: 'not all and (max-width: 899px)', narrow: '(max-width: 899px)' }, c => {
+    const wide = c.conditions.wide, navh = nav.offsetHeight;
+    gsap.killTweensOf(S); Object.assign(S, START);
+    let lenis = null, tick = null;
+    if (window.Lenis && wide) {
+      lenis = new Lenis({ autoRaf: false, anchors: true });
+      lenis.on('scroll', ScrollTrigger.update);
+      tick = t => lenis.raf(t * 1000);
+      gsap.ticker.add(tick);
+      gsap.ticker.lagSmoothing(0);
+    }
+
+    const tl = gsap.timeline({ defaults: { ease: 'none' },
+      scrollTrigger: wide ? { trigger: '#stage', start: 'top ' + navh, end: '+=520%', pin: true, scrub: 0.9, anticipatePin: 1 }
+                          : { trigger: '.scene', start: 'top ' + navh, endTrigger: '#stage', end: 'bottom bottom', scrub: 0.6 } });
+    // wide screens: the title lifts away as the ring rises (split once the fonts are in, so the letters measure right)
+    let split = null, undone = false;
+    if (wide) (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
+      if (undone) return;
+      split = SplitText.create('.stage h1', { type: 'words,chars' });
+      tl.to(split.chars, { yPercent: -70, opacity: 0, filter: 'blur(14px)', stagger: .02, duration: .5 }, 0)
+        .to(heads, { y: -30, clipPath: 'inset(0 0 100% 0)', duration: .35, stagger: .03 }, 0);
+      // if the page is already scrolled, wind back and forward to take these in. (Forcing a render instead redraws every
+      // step in order, and the last step's starting values win: a jumbled opening whenever the fonts are slow.)
+      const now = tl.time(); if (now) tl.time(0, true).time(now, true);
+    });
+    tl.to('.b-scroll', { opacity: 0, duration: .2 }, 0)
+      // off the desk: lights down, the part lifts and turns
+      .to(S, { lift: 1, duration: 1, ease: io }, 0)
+      .to(S, { cam: 1, duration: 1, ease: 'power1.inOut' }, 0)
+      .to(S, { dark: 1, duration: .8, ease: 'power1.inOut' }, .1)
+      .to(S, { rot: 2.3, duration: 1 }, 0)
+      // taken apart
+      .to(S, { explode: 1, duration: .8, ease: io }, 1)
+      .to(S, { cam: 2, duration: .8, ease: 'power1.inOut' }, 1)
+      .to(S, { rot: 3.5, duration: 1.3 }, 1)
+      .fromTo('.beat-x .br', { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: .3 }, 1.3)
+      .to(S, { labels: 1, duration: .25 }, 1.6)
+      .to(S, { labels: 0, duration: .2 }, 2.25)
+      .to('.beat-x .br', { autoAlpha: 0, duration: .2 }, 2.25)
+      // back together, turned to face us, then cut down the centre line
+      .to(S, { explode: 0, duration: .7, ease: io }, 2.45)
+      .to(S, { rot: TAU - .5, duration: 1 }, 2.45)
+      .to(S, { cam: 3, duration: .9, ease: 'power1.inOut' }, 2.45)
+      .to(S, { cut: 1, duration: .9, ease: 'power1.inOut' }, 3.3)
+      .fromTo('.beat-a .br', { autoAlpha: 0, x: 50 }, { autoAlpha: 1, x: 0, duration: .35 }, 3.6)
+      .to('.beat-a .br', { autoAlpha: 0, duration: .25 }, 4.5)
+      // in close on the load cell
+      .to(S, { focus: 1, duration: .6 }, 4.55)
+      .to(S, { cam: 4, duration: .8, ease: 'power1.inOut' }, 4.55)
+      .to(S, { rot: TAU - .25, duration: .8 }, 4.55)
+      .fromTo('.beat-b .br', { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: .3 }, 4.9)
+      .to({}, { duration: .6 });
+
+    return () => {
+      undone = true; tl.progress(0);
+      if (split) split.revert();
+      if (lenis) { gsap.ticker.remove(tick); lenis.destroy(); }
+    };
   });
-  tl.to('.b-scroll', { opacity: 0, duration: .2 }, 0)
-    // off the desk: lights down, the part lifts and turns
-    .to(S, { lift: 1, duration: 1, ease: io }, 0)
-    .to(S, { cam: 1, duration: 1, ease: 'power1.inOut' }, 0)
-    .to(S, { dark: 1, duration: .8, ease: 'power1.inOut' }, .1)
-    .to(S, { rot: 2.3, duration: 1 }, 0)
-    // taken apart
-    .to(S, { explode: 1, duration: .8, ease: io }, 1)
-    .to(S, { cam: 2, duration: .8, ease: 'power1.inOut' }, 1)
-    .to(S, { rot: 3.5, duration: 1.3 }, 1)
-    .fromTo('.beat-x .br', { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: .3 }, 1.3)
-    .to(S, { labels: 1, duration: .25 }, 1.6)
-    .to(S, { labels: 0, duration: .2 }, 2.25)
-    .to('.beat-x .br', { autoAlpha: 0, duration: .2 }, 2.25)
-    // back together, turned to face us, then cut down the centre line
-    .to(S, { explode: 0, duration: .7, ease: io }, 2.45)
-    .to(S, { rot: TAU - .5, duration: 1 }, 2.45)
-    .to(S, { cam: 3, duration: .9, ease: 'power1.inOut' }, 2.45)
-    .to(S, { cut: 1, duration: .9, ease: 'power1.inOut' }, 3.3)
-    .fromTo('.beat-a .br', { autoAlpha: 0, x: 50 }, { autoAlpha: 1, x: 0, duration: .35 }, 3.6)
-    .to('.beat-a .br', { autoAlpha: 0, duration: .25 }, 4.5)
-    // in close on the load cell
-    .to(S, { focus: 1, duration: .6 }, 4.55)
-    .to(S, { cam: 4, duration: .8, ease: 'power1.inOut' }, 4.55)
-    .to(S, { rot: TAU - .25, duration: .8 }, 4.55)
-    .fromTo('.beat-b .br', { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: .3 }, 4.9)
-    .to({}, { duration: .6 });
 
   // the parts load while the title is up. If they can't, the opening folds back into a plain title
   const settle = ok => {
     if (settled) return; settled = true;
     if (ok) { root.classList.add('ready'); gsap.from(S, { rot: S.rot - 1.5, duration: 2.2, ease: 'power3.out' }); return; }
-    tl.scrollTrigger.kill(true); tl.progress(0).kill();
-    if (split) split.revert();
+    opening.revert();
     gsap.set(heads, { clearProps: 'all' });
-    if (lenis) { gsap.ticker.remove(lenis._tick); lenis.destroy(); }
     root.classList.remove('gl'); ScrollTrigger.refresh();
   };
   let timer = 0;
