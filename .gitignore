@@ -3,3 +3,6 @@
 # local tool state
 .impeccable/
 .claude/worktrees/
+
+# installed by make check
+node_modules/
