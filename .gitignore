@@ -1,0 +1,5 @@
+.DS_Store
+
+# local tool state
+.impeccable/
+.claude/worktrees/
