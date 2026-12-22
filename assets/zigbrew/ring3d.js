@@ -17,9 +17,8 @@ const ORANGE = 0xe8590c, DARK = 0x17110d;
 /* id, colour, metalness, roughness, how far it lifts in the exploded view (mm, along the ring's axis),
    and the flat colour of its cut face in the section */
 const PARTS = [
-  { id: 'pf-body',   color: 0xaab2bb, metal: .95, rough: .30, ex: -58, cut: 0x59616a },
-  // pf-basket.stl is not just the basket: it has the same extents as pf-body.stl (ears and neck included), so lifting it
-  // by a different amount shows the portafilter twice. Until the export is fixed it travels with the body.
+  { id: 'pf-body',   color: 0xd0d5da, metal: 1.0, rough: .22, ex: -58, cut: 0x7b838b },
+  // the small perforated disc inside the body, so it travels with it
   { id: 'pf-basket', color: 0xd0d5da, metal: 1.0, rough: .22, ex: -58, cut: 0x7b838b },
   { id: 'pf-handle', color: 0x1b1b1d, metal: .10, rough: .50, ex: -58, cut: 0x0c0c0d },
   { id: 'sleeve',    color: 0xc9a66b, metal: 0,   rough: .72, ex: -8,  cut: 0xc24a08 },
@@ -179,8 +178,8 @@ const frame = (() => {                  // the cutting plane's outline, in CAD c
 
 const loader = new STLLoader();
 const loadPart = p => new Promise((res, rej) => loader.load(`/assets/bench/models/${p.id}.stl`, g => {
-  // smooth shading across shallow edges; the perforated basket is too fine to be worth the work
-  const geo = p.id === 'pf-basket' ? g : toCreasedNormals(g, THREE.MathUtils.degToRad(38));
+  // smooth shading across shallow edges; the portafilter's metal is fine enough without
+  const geo = p.id === 'pf-body' || p.id === 'pf-basket' ? g : toCreasedNormals(g, THREE.MathUtils.degToRad(38));
   geo.computeBoundingBox();
   const material = new THREE.MeshStandardMaterial({ color: p.color, metalness: p.metal, roughness: p.rough, clippingPlanes: [clip], clipShadows: true });
   const mesh = new THREE.Mesh(geo, material);
