@@ -361,6 +361,16 @@ footer .fl{ display:flex; flex-wrap:wrap; gap:8px 20px; } footer a{ text-decorat
   const rowOf = id => rows.find(r => r.dataset.id === id);
   let lenis = null;
 
+  // on the pinned bench: how far down the page the list has slid in (null when nothing is pinned)
+  const listAt = () => { const st = window.ScrollTrigger && ScrollTrigger.getById('stage'); return st ? st.start + (st.end - st.start) * .72 : null; };
+  const goTo = y => { lenis ? lenis.scrollTo(y, { duration: 1.1 }) : window.scrollTo(0, y); };
+  // tabbing into the list before it has slid in brings it in
+  const listFocused = () => { const y = listAt(); if (y !== null && scrollY < y - 1 && document.querySelector('.panel :focus-visible')) goTo(y); };
+  document.querySelector('.panel').addEventListener('focusin', listFocused);
+  // the browser scrolls the stage sideways to show a focused row that is still off to the right; put it back
+  const stage = document.getElementById('stage');
+  stage.addEventListener('scroll', () => { stage.scrollLeft = 0; stage.scrollTop = 0; });
+
   LAB.setHover = id => {
     if (LAB.hover === id) return;
     LAB.hover = id;
@@ -372,8 +382,8 @@ footer .fl{ display:flex; flex-wrap:wrap; gap:8px 20px; } footer a{ text-decorat
     const r = rowOf(LAB.selected);
     if (r && from !== 'list') {
       // picked up from the bench: bring the list in if it isn't there yet, then show the row
-      const st = window.ScrollTrigger && ScrollTrigger.getById('stage');
-      if (st && !narrow && S.over < .9) { const y = st.start + (st.end - st.start) * .72; lenis ? lenis.scrollTo(y, { duration: 1.1 }) : window.scrollTo(0, y); }
+      const y = listAt();
+      if (y !== null && S.over < .9) goTo(y);
       setTimeout(() => {
         const panel = document.querySelector('.panel');
         if (root.classList.contains('anim') && !root.classList.contains('narrow')) {
@@ -460,6 +470,7 @@ footer .fl{ display:flex; flex-wrap:wrap; gap:8px 20px; } footer a{ text-decorat
       .to(S, { over: 1, duration: .3 }, .8)
       .to({}, { duration: .25 });          // a short hold once the list is in, then the page scrolls on
     ScrollTrigger.sort(); ScrollTrigger.refresh();
+    listFocused();          // focus may already be in the list if the bench was slow to load
 
     out.from(S, { cam: -.3, duration: 1.6, ease: 'power3.out' }, at(.45))
        .from(title, { yPercent: 18, duration: .9 }, at(.95))
