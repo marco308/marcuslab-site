@@ -28,6 +28,7 @@ under **marcuslab.uk**.
   your own visits out, run `localStorage.setItem('umami.disabled', 1)` in the
   console on marcuslab.uk.
 - Colour: see `brand/tokens/contrast.md` for the measured contrast of every pairing.
-- To preview: `python3 tools/serve.py` and open http://localhost:8000. It is a plain static
+- To publish: open a pull request. GitHub Pages serves `main`, so merging puts it live.
+- To preview: `make serve` (or `python3 tools/serve.py`) and open http://localhost:8000. It is a plain static
   server that tells the browser not to cache, so edits always show. Pages use absolute paths,
   so they need a server and won't work opened as files.
