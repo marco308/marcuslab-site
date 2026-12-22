@@ -1,0 +1,13 @@
+{
+  "name": "marcuslab-site-checks",
+  "private": true,
+  "description": "What the site's checks need. The site itself has no build step and no dependencies.",
+  "scripts": {
+    "html": "html-validate --config htmlvalidate.json ../../404.html ../../index.html ../../brand ../../projects",
+    "smoke": "node smoke.mjs"
+  },
+  "devDependencies": {
+    "html-validate": "11.30.0",
+    "playwright": "1.66.1"
+  }
+}

@@ -29,6 +29,9 @@ under **marcuslab.uk**.
   console on marcuslab.uk.
 - Colour: see `brand/tokens/contrast.md` for the measured contrast of every pairing.
 - To publish: open a pull request. GitHub Pages serves `main`, so merging puts it live.
+- Checks: every pull request runs `tools/checks/` (`.github/workflows/checks.yml`): links and files on this site,
+  photo dimensions, camera metadata, click tracking, HTML validity, and each page opened in a browser. `make check`
+  runs the same locally.
 - To preview: `make serve` (or `python3 tools/serve.py`) and open http://localhost:8000. It is a plain static
   server that tells the browser not to cache, so edits always show. Pages use absolute paths,
   so they need a server and won't work opened as files.

@@ -1,0 +1,41 @@
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    # always GitHub's own machines: this repo is public, and anyone can open a pull request
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: tools/checks/package-lock.json
+      - name: Links, images and tracking
+        run: python3 tools/checks/check.py
+      - name: Install the browser checks
+        working-directory: tools/checks
+        run: npm ci && npx playwright install --with-deps --only-shell chromium
+      - name: HTML
+        if: ${{ !cancelled() }}
+        working-directory: tools/checks
+        run: npm run html
+      - name: Open every page in a browser
+        if: ${{ !cancelled() }}
+        working-directory: tools/checks
+        run: npm run smoke
