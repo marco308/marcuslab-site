@@ -18,14 +18,13 @@ document.addEventListener('click', function (e) {
   }
   if (url.hostname === location.hostname) return;
 
-  // The project card the link sits in, if any: "mDone", "ChukkaTimer", ...
-  var card = a.closest('article');
-  var title = card && card.querySelector('h3');
+  // The project row the link sits in, if any: "mDone", "ChukkaTimer", ...
+  var row = a.closest('[data-project]');
 
   window.umami.track('outbound-link', {
     url: url.href,
     host: url.hostname,
-    project: title ? title.textContent.trim() : '',
+    project: row ? row.dataset.project : '',
     page: location.pathname
   });
 });
