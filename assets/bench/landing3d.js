@@ -101,7 +101,7 @@ function decal(w, d, y, texture, extra = {}) {   // a picture laid flat, facing 
   m.rotation.x = -Math.PI / 2; m.position.y = y; m.receiveShadow = true; return m;
 }
 
-/* ---------- the nine things ---------- */
+/* ---------- the things on the bench ---------- */
 const OBJECTS = [];
 function add(id, x, z, rotY, build) {
   const g = new THREE.Group(); g.position.set(x, 1.4, z); g.rotation.y = rotY;
@@ -203,7 +203,7 @@ add('podcasts', 72, 132, 0, g => {
 });
 
 // PMaaS: a beer mat, with the ring the last glass left on it
-add('pmaas', 262, 130, rad(16), g => {
+add('pmaas', 268, 160, rad(16), g => {
   const t = tex(900, 900, (c, w) => {
     c.fillStyle = '#f6ead2'; c.fillRect(0, 0, w, w);
     for (let i = 0; i < 2600; i++) { c.fillStyle = `rgba(120,90,50,${Math.random() * .05})`; c.fillRect(Math.random() * w, Math.random() * w, 2, 2); }      // pulp board
@@ -240,7 +240,7 @@ add('lids', 262, -206, rad(-12), g => {
 });
 
 // HA TickTick: retired. Only its outline is left on the mat, like the shadow of a missing tool
-add('haticktick', 352, 122, rad(-8), g => {
+add('haticktick', 360, 172, rad(-8), g => {
   const t = tex(512, 512, (c, w) => {
     c.clearRect(0, 0, w, w); c.strokeStyle = 'rgba(255,237,215,.95)'; c.lineWidth = 7; c.setLineDash([26, 16]); c.beginPath(); c.roundRect(40, 40, w - 80, w - 80, 34); c.stroke(); c.setLineDash([]);
     c.save(); c.beginPath(); c.roundRect(44, 44, w - 88, w - 88, 30); c.clip(); c.strokeStyle = 'rgba(255,237,215,.16)'; c.lineWidth = 5; for (let k = -w; k < w; k += 30) { c.beginPath(); c.moveTo(k, w); c.lineTo(k + w, 0); c.stroke(); } c.restore();
@@ -251,6 +251,15 @@ add('haticktick', 352, 122, rad(-8), g => {
   e.computeLineDistances(); e.position.y = 21; g.add(e);
   g.add(at(new THREE.Mesh(new THREE.BoxGeometry(70, 40, 70), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })), 0, 21, 0));
 });
+
+// Polo club tycoon: the corner of the club off the game's logo. It's the game's own model, exported from its source
+// (src/sprites/logo.ts) with the colours in the STL, so nothing here is a stand-in.
+const club = add('poloclub', 316, 50, rad(-140), () => {});
+const loadClub = new Promise((res, rej) => new STLLoader().load('/assets/bench/models/polo-club-tycoon.stl', geo => {
+  geo.rotateX(-Math.PI / 2); geo.computeBoundingBox();
+  const b = geo.boundingBox; geo.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2);
+  club.inner.add(sh(new THREE.Mesh(geo, std({ vertexColors: true, roughness: .75, side: THREE.DoubleSide })))); res();
+}, () => L.progress(), rej));
 
 // Label printer: the E11 lying on its back, keyboard up, with a strip of labels coming out of its side slot.
 // Sizes are measured off photos (about 80 x 152 x 34 mm); the two labels on the tape are the real bitmaps it printed.
@@ -593,7 +602,7 @@ function frame() {
 }
 
 L.debug.frame = () => frame();
-Promise.all([...loadZig, ...loadDrawers]).then(() => {
+Promise.all([...loadZig, ...loadDrawers, loadClub]).then(() => {
   // sit the ring on the mat with its middle over the group's origin (measured with the group untransformed)
   const keepPos = zig.g.position.clone(), keepRot = zig.g.rotation.y;
   zig.g.position.set(0, 0, 0); zig.g.rotation.y = 0; zig.g.updateWorldMatrix(true, true);
